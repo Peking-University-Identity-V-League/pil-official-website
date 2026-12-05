@@ -4,6 +4,10 @@ Peking University Identity5 League（PIL）官方网站，提供赛事介绍、�
 
 **访问官网：[pkuidv.com](https://pkuidv.com/)**
 
+## 许可证
+
+本仓库中 PIL 有权授权的原创代码和内容采用 PolyForm Noncommercial License 1.0.0。分发原版或修改版时，须随附许可证文本或其链接，以及 [LICENSE](LICENSE) 开头的中英文署名声明。第三方素材与字体适用各自的权利声明和许可证。
+
 ## 本地开发
 
 使用 Node.js 24：
