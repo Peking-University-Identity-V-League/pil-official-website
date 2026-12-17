@@ -90,3 +90,41 @@ dialog{color:var(--ink);background:var(--card);max-width:94vw;width:590px;paddin
 @media(max-width:460px){dialog:has(#finishNow) .actions{gap:6px}dialog:has(#finishNow) .actions button{padding:5px 8px;font-size:.84rem}}
 
 .brand{text-decoration:none}.finish .home{display:inline-flex;align-items:center;min-height:44px;margin-top:15px;color:var(--green);font-weight:650}
+/* Only the standalone JPEG is a save target. Thumbnails are clipped from a sheet. */
+.art img{pointer-events:none;-webkit-touch-callout:none}
+dialog:has(#saveOne){width:min(94vw,820px,calc(100dvh - 142px));min-width:min(94vw,340px);padding:15px;max-height:96dvh}
+dialog:has(#saveOne) .dialogtop{margin:0 0 8px}
+dialog:has(#saveOne) .actions{margin:4px 0 0;flex-wrap:nowrap}
+.big{display:grid;place-items:center;width:min(100%,max(200px,calc(96dvh - 196px)));aspect-ratio:1;background:white;border-radius:14px}
+.big .original{height:auto;max-width:100%;-webkit-touch-callout:default;touch-action:pan-y pinch-zoom}
+.big .loading{color:#655c4d}
+.picture-tools{display:flex;justify-content:center;align-items:center;gap:20px}
+.picture-tools a{min-height:44px;display:inline-flex;align-items:center;gap:5px;font-size:.95rem;font-weight:680;color:var(--green);text-decoration:none;padding:0 8px}
+.picture-tools a:not([href]){opacity:.52;cursor:wait}
+.picture-tools a[href]:hover{text-decoration:underline}
+.chosen{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--paper);border-radius:14px;min-width:0}
+.chosen .slot,.chosen .remove{background:transparent;border:0;box-shadow:none}
+.chosen .slot{gap:5px;min-width:44px;padding:3px 1px 3px 6px;min-height:46px;position:relative}
+.chosen .slot b{white-space:nowrap}
+.remove{color:#a62c26}
+.chosen .remove{padding:0;display:grid;place-items:center;min-width:44px}
+.chosen .remove svg{background:#ffe3dc;width:24px;height:24px;border-radius:50%;padding:4px}
+.step b{min-width:0;flex:1;overflow-wrap:anywhere}
+.step .remove{font-size:.88rem;border-color:#e5b6a9}
+.step button,.step .num{flex-shrink:0}
+@media(max-width:920px){#ranks{gap:5px}.chosen .slot b span{display:none}.chosen .slot .art{width:34px}}
+@media(max-width:810px){#ranks>*{flex:1;max-width:170px}.chosen .slot{flex:1}}
+@media(max-width:540px){
+ dialog:has(#saveOne){padding:10px}dialog:has(#saveOne) .dialogtop h2{font-size:1.03rem}
+ .step{gap:4px}.step .art{width:40px}.step b{font-size:.82rem}.step .num{width:22px}
+ .step button{padding:0 5px;min-width:44px}
+ .chosen .slot{gap:2px;padding:2px}.chosen .slot b{font-size:13px}
+ .chosen .remove{min-width:44px}
+}
+@media(max-width:372px){.chosen .slot b{position:absolute;bottom:1px;right:0;background:var(--paper);border-radius:5px;padding:0 3px;font-size:12px}.step .art{width:34px}}
+@media(max-height:490px) and (max-width:810px){
+ .bar{flex-direction:column;gap:3px}#ranks{width:100%}.nav{width:100%}
+ .chosen .slot b span{display:inline}.chosen .slot b{position:static}
+ .slot,.chosen .slot,.nav button{min-height:44px;white-space:nowrap}
+ :root{--rail:125px}
+}

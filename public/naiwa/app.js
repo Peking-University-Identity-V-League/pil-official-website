@@ -61,12 +61,21 @@ function update(){
   const j=pick.indexOf(b.dataset.code),m=b.querySelector('.mark');b.setAttribute('aria-pressed',String(j>=0));m.hidden=j<0;m.textContent=j<0?'':'第 '+(j+1)+' 名';
   b.disabled=working
  }
- $('ranks').innerHTML=[1,2,3].map(n=>{let a=pick[n-1];return '<button class="slot" '+(a?'aria-label="调整第'+n+'名 '+numberOf(a)+'"':'disabled')+'>'+(a?art(r,a)+'<b>'+n+' · '+numberOf(a)+'</b>':(n===1?'首选':'可选'))+'</button>'}).join('');
- $('ranks').querySelectorAll('button').forEach(b=>b.onclick=edit);
- $('edit').disabled=working||pick.length<2;$('prev').disabled=working||!idx;$('next').disabled=working||pick.length===0;$('pass').disabled=working;$('list').disabled=working;
+ $('ranks').innerHTML=[1,2,3].map(n=>{
+  const a=pick[n-1];
+  if(!a)return '<button class="slot" disabled>'+(n===1?'首选':'可选')+'</button>';
+  const label='第'+n+'名 '+numberOf(a)+' 号';
+  return '<div class="chosen"><button class="slot" aria-label="调整'+label+'">'+art(r,a)+'<b><span>'+n+' · </span>'+numberOf(a)+'</b></button>'+
+    '<button class="remove" data-remove="'+(n-1)+'" aria-label="删除'+label+'" title="删除'+label+'">'+close+'</button></div>';
+ }).join('');
+ $('ranks').querySelectorAll('.chosen button').forEach(b=>{
+  b.disabled=working;
+  b.onclick=b.hasAttribute('data-remove')?()=>removePick(+b.dataset.remove):()=>edit()
+ });
+ $('edit').disabled=working||pick.length<2;$('prev').disabled=working||!idx;$('next').disabled=working||(!pick.length&&!votes[r.id]);$('pass').disabled=working;$('list').disabled=working;
  const saved=votes[r.id],same=pick.join('')===saved;
  $('ranking').hidden=!saved;$('ranking').disabled=working;
- $('next').textContent=working?'保存中…':same&&saved?'下一题':saved?'更新本题':pick.length?'提交本题':'请选择 1～3 款';
+ $('next').textContent=working?'保存中…':same&&saved?'下一题':saved?(pick.length?'更新本题':'撤回本题'):pick.length?'提交本题':'请选择 1～3 款';
  $('pass').textContent=saved?'保留原票':'跳过';$('saveState').textContent=saved?'已投 '+selectionText(saved)+(same?'':' · 修改未提交'):saved===''?'已跳过，仍可投票':'本题未投票';
 }
 function toggle(a){
@@ -75,31 +84,67 @@ function toggle(a){
  changed();return true
 }
 function changed(){seen[roles[idx].id]=pick.join('');remember();update()}
+function removePick(j){
+ if(working||!pick[j])return;
+ pick.splice(j,1);changed();
+ if(dlg.open){
+  if(!pick.length){dlg.close();return}
+  edit();
+  dlg.querySelector('[data-remove="'+Math.min(j,pick.length-1)+'"]')?.focus()
+ }
+}
 function edit(replace){
  if(working)return;
  if(typeof replace!=='string')replace='';
  let r=roles[idx];
- modal(replace?'用 '+numberOf(replace)+' 替换哪一款？':'调整选择顺序',pick.length?pick.map((a,j)=>'<div class="step"><span class="num">'+(j+1)+'</span>'+art(r,a)+'<b>'+numberOf(a)+' '+enc(r.titles[letters.indexOf(a)])+'</b>'+(replace?'<button data-replace="'+j+'">替换</button>':'<button aria-label="'+numberOf(a)+' 上移" data-j="'+j+'" data-m="-1" '+(!j?'disabled':'')+'>↑</button><button aria-label="'+numberOf(a)+' 下移" data-j="'+j+'" data-m="1" '+(j===pick.length-1?'disabled':'')+'>↓</button>')+'</div>').join(''):'<p>先选择一款喜欢的造型。</p>');
+ modal(replace?'用 '+numberOf(replace)+' 替换哪一款？':'调整选择顺序',pick.length?pick.map((a,j)=>'<div class="step"><span class="num">'+(j+1)+'</span>'+art(r,a)+'<b>'+numberOf(a)+' '+enc(r.titles[letters.indexOf(a)])+'</b>'+(replace?'<button data-replace="'+j+'">替换</button>':'<button aria-label="'+numberOf(a)+' 上移" data-j="'+j+'" data-m="-1" '+(!j?'disabled':'')+'>↑</button><button aria-label="'+numberOf(a)+' 下移" data-j="'+j+'" data-m="1" '+(j===pick.length-1?'disabled':'')+'>↓</button><button class="remove" data-remove="'+j+'" aria-label="删除 '+numberOf(a)+' 号">删除</button>')+'</div>').join(''):'<p>先选择一款喜欢的造型。</p>');
  dlg.insertAdjacentHTML('beforeend','<div class="actions"><button id="back" class="primary">'+(replace?'取消':'回到选图')+'</button></div>');$('back').onclick=()=>dlg.close();
+ dlg.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removePick(+b.dataset.remove));
  dlg.querySelectorAll('[data-replace]').forEach(b=>b.onclick=()=>{pick[+b.dataset.replace]=replace;changed();dlg.close()});
  dlg.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{let j=+b.dataset.j,k=j+(+b.dataset.m);[pick[k],pick[j]]=[pick[j],pick[k]];changed();edit();dlg.querySelector('[data-j="'+k+'"]:not(:disabled)')?.focus()})
 }
 function enlarge(a){
  if(working)return;
- let r=roles[idx],seq=arrange(r),i=seq.indexOf(a);
- modal(r.name+'   '+numberOf(a)+' · '+r.titles[letters.indexOf(a)],'<div class="big">'+art(r,a)+'</div><div class="actions"><button id="left" aria-label="上一款">←</button><button class="primary" id="choose">'+(pick.includes(a)?'取消第 '+(pick.indexOf(a)+1)+' 名':pick.length===3?'替换已选款':'选为第 '+(pick.length+1)+' 名')+'</button><button id="right" aria-label="下一款">→</button></div>');
- if(r.detail?.i===letters.indexOf(a)){
-  const pane=dlg.querySelector('.big'),detail=new Image();
-  detail.alt=r.name+' '+numberOf(a)+' '+r.titles[r.detail.i];detail.className='original';detail.draggable=false;
-  detail.onload=()=>{if(pane.isConnected)pane.replaceChildren(detail)};
-  detail.src=r.detail.src
+ const r=roles[idx],seq=arrange(r),i=seq.indexOf(a),num=numberOf(a),title=r.titles[i];
+ const source='/lottery/live-api/naiwa-art/s'+pad(r.id)+'-'+pad(num)+'.jpg';
+ const label=r.name+' '+num+' '+title;
+ modal(r.name+'   '+num+' · '+title,
+  '<div class="big"><span class="loading" role="status">正在加载高清单图…</span></div>'+
+  '<div class="picture-tools"><a id="full" target="_blank" rel="noopener">查看大图</a><a id="saveOne">'+icon('<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>')+'保存单图</a></div>'+
+  '<div class="actions"><button id="left" aria-label="上一款">←</button><button class="primary" id="choose">'+(pick.includes(a)?'取消第 '+(pick.indexOf(a)+1)+' 名':pick.length===3?'替换已选款':'选为第 '+(pick.length+1)+' 名')+'</button><button id="right" aria-label="下一款">→</button></div>');
+ const pane=dlg.querySelector('.big'),full=$('full'),save=$('saveOne');
+ save.download=r.name+'-'+pad(num)+'-'+title+'.jpg';
+ function load(retry=false){
+  const photo=new Image();
+  photo.alt=label;photo.className='original';
+  photo.onload=()=>{
+   if(!pane.isConnected)return;
+   pane.replaceChildren(photo);
+   full.href=photo.src;save.href=photo.src;
+  };
+  photo.onerror=()=>{
+   if(!pane.isConnected)return;
+   const retryButton=document.createElement('button');
+   retryButton.textContent='单图加载失败，点此重试';
+   retryButton.onclick=()=>{retryButton.disabled=true;retryButton.textContent='加载中…';load(true)};
+   pane.replaceChildren(retryButton)
+  };
+  photo.src=source+(retry?'?retry='+Date.now():'');
  }
+ load();
  $('choose').onclick=()=>{if(toggle(a))dlg.close()};$('left').onclick=()=>enlarge(seq[(i+seq.length-1)%seq.length]);$('right').onclick=()=>enlarge(seq[(i+1)%seq.length]);
- let touch;dlg.querySelector('.big').ontouchstart=e=>touch=e.touches[0].clientX;
- dlg.querySelector('.big').ontouchend=e=>{let dx=e.changedTouches[0].clientX-touch;if(Math.abs(dx)>65)$(dx>0?'left':'right').click()};
+ let touch;
+ pane.ontouchstart=e=>{touch=e.touches.length===1&&(!window.visualViewport||visualViewport.scale===1)?e.touches[0]:null};
+ pane.ontouchcancel=pane.oncontextmenu=()=>{touch=null};
+ pane.ontouchend=e=>{
+  if(!touch||e.touches.length)return;
+  const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;
+  touch=null;
+  if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)$(dx>0?'left':'right').click()
+ };
 }
 dlg.onkeydown=e=>{if($('left')&&['ArrowLeft','ArrowRight'].includes(e.key))$(e.key==='ArrowLeft'?'left':'right').click()};
-function about(){modal('投票说明','<div class="dialogtext"><p>所有造型均可参选。每个角色的造型都从 1 号开始，按款号顺序展示。放大后可以左右切换。</p><p>每题选 1～3 款。按点选顺序自动排好，想调序时点底部缩略图。点「提交本题」即保存本题并显示排名。只投一题也有效，无需再提交整份问卷。已投的角色可随时点「看排名」回看。跳过不计票，可随时从「选角色」返回。</p><p>无需登录。同一浏览器改票会覆盖原票。浏览器使用本地存储和 Cookie 保留随机身份。服务器按匿名标识保存选择和时间，并临时限制同一网络的密集投票。清除全部网站数据或换浏览器可能丢失进度。</p><p>依次计 3、2、1 分，没选的位置不计分。图片为 AI 辅助创作，参考游戏形象及奶娃表情包。</p></div>')}
+function about(){modal('投票说明','<div class="dialogtext"><p>所有造型均可参选。每个角色的造型都从 1 号开始，按款号顺序展示。放大后可以左右切换，长按图片或点「保存单图」即可保存当前款。</p><p>每题选 1～3 款。按点选顺序自动排好，点底部缩略图可调序，点旁边的 × 可删除。点「提交本题」即保存本题并显示排名。只投一题也有效，无需再提交整份问卷。已投的角色可随时点「看排名」回看。跳过不计票，可随时从「选角色」返回。</p><p>无需登录。同一浏览器改票会覆盖原票。浏览器使用本地存储和 Cookie 保留随机身份。服务器按匿名标识保存选择和时间，并临时限制同一网络的密集投票。清除全部网站数据或换浏览器可能丢失进度。</p><p>依次计 3、2、1 分，没选的位置不计分。图片为 AI 辅助创作，参考游戏形象及奶娃表情包。</p></div>')}
 function list(filter='all'){
  modal('选择求生者','<input autocomplete="off" type="search" id="search" class="search" aria-label="搜索角色" placeholder="输入角色名或编号"><div class="choices"></div><div class="actions"><button id="done">'+(counts()[0]?'结束本次投票':'查看进度')+'</button><button id="all">全部角色</button></div>');
  function draw(){
@@ -116,16 +161,23 @@ function advance(){
  if(next<0)next=roles.findIndex(r=>votes[r.id]===undefined);
  show(next<0?roles.length:next)
 }
-async function submit(skip){
+async function submit(skip,withdraw=false){
  if(working)return;
  const r=roles[idx],ranking=skip?'':pick.join('');
- if(!skip&&(pick.length<1||pick.length>3))return;
+ if(!skip&&!pick.length&&votes[r.id]&&!withdraw){
+  modal('撤回'+r.name+'的投票？','<p>本题将记为跳过，其他角色的选票不变。你可以随时回来重新投票。</p><div class="actions"><button id="cancelWithdraw">取消</button><button id="withdraw" class="primary">确认撤回</button></div>');
+  $('cancelWithdraw').onclick=()=>dlg.close();
+  $('withdraw').onclick=()=>{dlg.close();submit(false,true)};
+  return
+ }
+ if(!skip&&!withdraw&&(pick.length<1||pick.length>3))return;
  if((skip&&votes[r.id])||votes[r.id]===ranking){delete seen[r.id];advance();return}
  working=true;update();
  try{
   let result=await api('votes',{role:r.id,ranking});
   if(!result.ok||result.ranking!==ranking)throw Error('未确认保存');
   votes[r.id]=ranking;delete seen[r.id];working=false;remember();progress();update();
+  if(withdraw){toast(r.name+'的选票已撤回');return}
   if(skip){advance();toast(r.name+'已跳过')}else rankingDialog(r,true)
  }catch(e){working=false;update();toast(e.retry?'投票较频繁，请在 '+e.retry+' 秒后重试，选择已保留。':'未能保存，请检查网络并重试。选择已保留。')}
 }
