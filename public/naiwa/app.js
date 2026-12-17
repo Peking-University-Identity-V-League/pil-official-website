@@ -3,7 +3,7 @@ const assets={"01-1.webp":"/naiwa/art/01-1.webp?v=0ef08b1557a0fe1d","02-1.webp":
 const $=id=>document.getElementById(id), main=$('main'), dlg=$('dlg'), dock=$('dock'), letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
 const enc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const pad=i=>String(i).padStart(2,'0');
-let roles=[],idx=0,votes={},pick=[],token,working=false,timer,seen={},order={},previous;
+let roles=[],idx=0,votes={},pick=[],token,working=false,timer,seen={},previous;
 const api=async(path,body,key=token)=>{
  const res=await fetch('/lottery/live-api/naiwa/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,...body?{'Content-Type':'application/json'}:{}},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout?.(15000)});
  if(res.status===429)throw Object.assign(Error('操作太快'),{retry:Number(res.headers.get('Retry-After'))||30});
@@ -20,16 +20,13 @@ function modal(title,content){
 dlg.addEventListener('click',e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
 function art(r,a){
  const i=letters.indexOf(a), src=assets[pad(r.id)+'-1.webp'];
- return '<span class="art rows'+Math.ceil(r.titles.length/6)+' col'+i%6+' row'+Math.floor(i/6)+'"><img draggable="false" decoding="async" alt="'+enc(r.name+' '+a+' '+r.titles[i])+'" src="'+src+'"></span>'
+ return '<span class="art rows'+Math.ceil(r.titles.length/6)+' col'+i%6+' row'+Math.floor(i/6)+'"><img draggable="false" decoding="async" alt="'+enc(r.name+' '+numberOf(a)+' '+r.titles[i])+'" src="'+src+'"></span>'
 }
-function arrange(r){
- const a=letters.slice(0,r.titles.length).split('');
- const prev=order[r.id];
- if(Array.isArray(prev)&&prev.length===a.length&&a.every(v=>prev.includes(v)))return prev;
- for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
- order[r.id]=a;remember();return a
-}
-function remember(){try{localStorage.setItem('nv24.drafts',JSON.stringify({order,seen,idx}))}catch{}}
+// Keep stored vote IDs stable. Display numbers always follow the atlas positions.
+const numberOf=a=>letters.indexOf(a)+1;
+const selectionText=ids=>[...ids].map(numberOf).join(' › ');
+function arrange(r){return [...letters.slice(0,r.titles.length)]}
+function remember(){try{localStorage.setItem('nv24.drafts',JSON.stringify({seen,idx}))}catch{}}
 function counts(){return [roles.filter(r=>votes[r.id]).length,roles.filter(r=>votes[r.id]==='').length]}
 function progress(){
  const [count,skip]=counts();$('progress').max=roles.length;$('progress').value=count+skip;
@@ -42,7 +39,7 @@ function show(i){
  const r=roles[i],saved=votes[r.id];
  pick=[...(seen[r.id]??saved??'')];dock.hidden=false;
  main.innerHTML='<div class="heading"><div><div class="title"><span class="tag">'+pad(r.id)+' / '+roles.length+'</span><h1 tabindex="-1">'+enc(r.name)+'</h1></div><p class="sub">'+r.titles.length+' 款 · 选 1～3 款，选一个就能提交。</p></div><div class="tools"><button id="ranking" hidden>看排名</button><button id="edit">调名次</button></div></div><div class="cards">'+arrange(r).map(a=>{
-  const t=enc(r.titles[letters.indexOf(a)]);return '<article class="tile"><button class="card" data-code="'+a+'" aria-label="'+a+' '+t+'">'+art(r,a)+'<span class="name"><span class="letter">'+a+'</span>'+t+'</span><span class="mark" hidden></span></button><button class="zoom" data-big="'+a+'" aria-label="放大 '+a+' '+t+'">'+zoom+'</button></article>'
+  const t=enc(r.titles[letters.indexOf(a)]);return '<article class="tile"><button class="card" data-code="'+a+'" aria-label="'+numberOf(a)+' '+t+'">'+art(r,a)+'<span class="name"><span class="letter">'+numberOf(a)+'</span>'+t+'</span><span class="mark" hidden></span></button><button class="zoom" data-big="'+a+'" aria-label="放大 '+numberOf(a)+' '+t+'">'+zoom+'</button></article>'
  }).join('')+'</div><div class="note"><span id="saveState"></span> · <button id="about">投票说明</button><br>第五人格 × 奶娃　非官方同人创作</div>';
  $('ranking').onclick=()=>rankingDialog(r);$('edit').onclick=edit;$('about').onclick=about;
  main.querySelectorAll('.card').forEach(b=>b.onclick=()=>toggle(b.dataset.code));
@@ -64,13 +61,13 @@ function update(){
   const j=pick.indexOf(b.dataset.code),m=b.querySelector('.mark');b.setAttribute('aria-pressed',String(j>=0));m.hidden=j<0;m.textContent=j<0?'':'第 '+(j+1)+' 名';
   b.disabled=working
  }
- $('ranks').innerHTML=[1,2,3].map(n=>{let a=pick[n-1];return '<button class="slot" '+(a?'aria-label="调整第'+n+'名 '+a+'"':'disabled')+'>'+(a?art(r,a)+'<b>'+n+' · '+a+'</b>':(n===1?'首选':'可选'))+'</button>'}).join('');
+ $('ranks').innerHTML=[1,2,3].map(n=>{let a=pick[n-1];return '<button class="slot" '+(a?'aria-label="调整第'+n+'名 '+numberOf(a)+'"':'disabled')+'>'+(a?art(r,a)+'<b>'+n+' · '+numberOf(a)+'</b>':(n===1?'首选':'可选'))+'</button>'}).join('');
  $('ranks').querySelectorAll('button').forEach(b=>b.onclick=edit);
  $('edit').disabled=working||pick.length<2;$('prev').disabled=working||!idx;$('next').disabled=working||pick.length===0;$('pass').disabled=working;$('list').disabled=working;
  const saved=votes[r.id],same=pick.join('')===saved;
  $('ranking').hidden=!saved;$('ranking').disabled=working;
  $('next').textContent=working?'保存中…':same&&saved?'下一题':saved?'更新本题':pick.length?'提交本题':'请选择 1～3 款';
- $('pass').textContent=saved?'保留原票':'跳过';$('saveState').textContent=saved?'已投 '+saved.split('').join(' › ')+(same?'':' · 修改未提交'):saved===''?'已跳过，仍可投票':'本题未投票';
+ $('pass').textContent=saved?'保留原票':'跳过';$('saveState').textContent=saved?'已投 '+selectionText(saved)+(same?'':' · 修改未提交'):saved===''?'已跳过，仍可投票':'本题未投票';
 }
 function toggle(a){
  if(working)return false;
@@ -82,7 +79,7 @@ function edit(replace){
  if(working)return;
  if(typeof replace!=='string')replace='';
  let r=roles[idx];
- modal(replace?'用 '+replace+' 替换哪一款？':'调整选择顺序',pick.length?pick.map((a,j)=>'<div class="step"><span class="num">'+(j+1)+'</span>'+art(r,a)+'<b>'+a+' '+enc(r.titles[letters.indexOf(a)])+'</b>'+(replace?'<button data-replace="'+j+'">替换</button>':'<button aria-label="'+a+' 上移" data-j="'+j+'" data-m="-1" '+(!j?'disabled':'')+'>↑</button><button aria-label="'+a+' 下移" data-j="'+j+'" data-m="1" '+(j===pick.length-1?'disabled':'')+'>↓</button>')+'</div>').join(''):'<p>先选择一款喜欢的造型。</p>');
+ modal(replace?'用 '+numberOf(replace)+' 替换哪一款？':'调整选择顺序',pick.length?pick.map((a,j)=>'<div class="step"><span class="num">'+(j+1)+'</span>'+art(r,a)+'<b>'+numberOf(a)+' '+enc(r.titles[letters.indexOf(a)])+'</b>'+(replace?'<button data-replace="'+j+'">替换</button>':'<button aria-label="'+numberOf(a)+' 上移" data-j="'+j+'" data-m="-1" '+(!j?'disabled':'')+'>↑</button><button aria-label="'+numberOf(a)+' 下移" data-j="'+j+'" data-m="1" '+(j===pick.length-1?'disabled':'')+'>↓</button>')+'</div>').join(''):'<p>先选择一款喜欢的造型。</p>');
  dlg.insertAdjacentHTML('beforeend','<div class="actions"><button id="back" class="primary">'+(replace?'取消':'回到选图')+'</button></div>');$('back').onclick=()=>dlg.close();
  dlg.querySelectorAll('[data-replace]').forEach(b=>b.onclick=()=>{pick[+b.dataset.replace]=replace;changed();dlg.close()});
  dlg.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{let j=+b.dataset.j,k=j+(+b.dataset.m);[pick[k],pick[j]]=[pick[j],pick[k]];changed();edit();dlg.querySelector('[data-j="'+k+'"]:not(:disabled)')?.focus()})
@@ -90,10 +87,10 @@ function edit(replace){
 function enlarge(a){
  if(working)return;
  let r=roles[idx],seq=arrange(r),i=seq.indexOf(a);
- modal(r.name+'   '+a+' · '+r.titles[letters.indexOf(a)],'<div class="big">'+art(r,a)+'</div><div class="actions"><button id="left" aria-label="上一款">←</button><button class="primary" id="choose">'+(pick.includes(a)?'取消第 '+(pick.indexOf(a)+1)+' 名':pick.length===3?'替换已选款':'选为第 '+(pick.length+1)+' 名')+'</button><button id="right" aria-label="下一款">→</button></div>');
+ modal(r.name+'   '+numberOf(a)+' · '+r.titles[letters.indexOf(a)],'<div class="big">'+art(r,a)+'</div><div class="actions"><button id="left" aria-label="上一款">←</button><button class="primary" id="choose">'+(pick.includes(a)?'取消第 '+(pick.indexOf(a)+1)+' 名':pick.length===3?'替换已选款':'选为第 '+(pick.length+1)+' 名')+'</button><button id="right" aria-label="下一款">→</button></div>');
  if(r.detail?.i===letters.indexOf(a)){
   const pane=dlg.querySelector('.big'),detail=new Image();
-  detail.alt=r.name+' '+a+' '+r.titles[r.detail.i];detail.className='original';detail.draggable=false;
+  detail.alt=r.name+' '+numberOf(a)+' '+r.titles[r.detail.i];detail.className='original';detail.draggable=false;
   detail.onload=()=>{if(pane.isConnected)pane.replaceChildren(detail)};
   detail.src=r.detail.src
  }
@@ -102,13 +99,13 @@ function enlarge(a){
  dlg.querySelector('.big').ontouchend=e=>{let dx=e.changedTouches[0].clientX-touch;if(Math.abs(dx)>65)$(dx>0?'left':'right').click()};
 }
 dlg.onkeydown=e=>{if($('left')&&['ArrowLeft','ArrowRight'].includes(e.key))$(e.key==='ArrowLeft'?'left':'right').click()};
-function about(){modal('投票说明','<div class="dialogtext"><p>所有造型均可参选。展示顺序随机，款号固定。放大后可以左右切换。</p><p>每题选 1～3 款。按点选顺序自动排好，想调序时点底部缩略图。点「提交本题」即保存本题并显示排名。只投一题也有效，无需再提交整份问卷。已投的角色可随时点「看排名」回看。跳过不计票，可随时从「选角色」返回。</p><p>无需登录。同一浏览器改票会覆盖原票。浏览器使用本地存储和 Cookie 保留随机身份。服务器按匿名标识保存选择和时间，并临时限制同一网络的密集投票。清除全部网站数据或换浏览器可能丢失进度。</p><p>依次计 3、2、1 分，没选的位置不计分。图片为 AI 辅助创作，参考游戏形象及奶娃表情包。</p></div>')}
+function about(){modal('投票说明','<div class="dialogtext"><p>所有造型均可参选。每个角色的造型都从 1 号开始，按款号顺序展示。放大后可以左右切换。</p><p>每题选 1～3 款。按点选顺序自动排好，想调序时点底部缩略图。点「提交本题」即保存本题并显示排名。只投一题也有效，无需再提交整份问卷。已投的角色可随时点「看排名」回看。跳过不计票，可随时从「选角色」返回。</p><p>无需登录。同一浏览器改票会覆盖原票。浏览器使用本地存储和 Cookie 保留随机身份。服务器按匿名标识保存选择和时间，并临时限制同一网络的密集投票。清除全部网站数据或换浏览器可能丢失进度。</p><p>依次计 3、2、1 分，没选的位置不计分。图片为 AI 辅助创作，参考游戏形象及奶娃表情包。</p></div>')}
 function list(filter='all'){
  modal('选择求生者','<input autocomplete="off" type="search" id="search" class="search" aria-label="搜索角色" placeholder="输入角色名或编号"><div class="choices"></div><div class="actions"><button id="done">'+(counts()[0]?'结束本次投票':'查看进度')+'</button><button id="all">全部角色</button></div>');
  function draw(){
  let q=$('search').value.trim(),box=dlg.querySelector('.choices');box.innerHTML=roles.map((r,i)=>{
   const val=votes[r.id];if(!(r.name+pad(r.id)).includes(q)||filter==='skip'&&val!=='')return '';
-  return '<button data-i="'+i+'" class="'+(idx===i?'here ':'')+(val?'done':'')+'">'+pad(r.id)+' '+enc(r.name)+'<small>'+(val?'已投 '+val.split('').join(' › '):val===''?'已跳过':seen[r.id]?'草稿':'未投')+'</small></button>'
+  return '<button data-i="'+i+'" class="'+(idx===i?'here ':'')+(val?'done':'')+'">'+pad(r.id)+' '+enc(r.name)+'<small>'+(val?'已投 '+selectionText(val):val===''?'已跳过':seen[r.id]?'草稿':'未投')+'</small></button>'
  }).join('')||'<p>没有匹配的角色</p>';box.querySelectorAll('button').forEach(b=>b.onclick=()=>show(+b.dataset.i))
  }
  $('search').oninput=draw;$('all').onclick=()=>list();$('done').onclick=()=>show(roles.length);draw()
@@ -148,9 +145,9 @@ async function start(){
  if(!token||!/^[a-f0-9]{64}$/.test(token)){
   token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');localStorage.setItem('nv24.token',token)
  }
- const state=JSON.parse(localStorage.getItem('nv24.drafts')||'{}');order=state.order||{};seen=state.seen||{};
+ const state=JSON.parse(localStorage.getItem('nv24.drafts')||'{}');seen=state.seen||{};
  votes=(await api('votes')).votes;
- const params=new URLSearchParams(location.search),role=Number(params.get('role')),code=params.get('look');
+ const params=new URLSearchParams(location.search),role=Number(params.get('role')),code=params.has('option')?letters[Number(params.get('option'))-1]:params.get('look');
  const target=roles.findIndex(r=>r.id===role);
  show(target>=0?target:Math.min(state.idx??0,roles.length));
  if(target>=0&&code?.length===1&&arrange(roles[target]).includes(code))enlarge(code);
@@ -180,10 +177,10 @@ async function rankingDialog(r,submitted=false){
   if(!heading.isConnected||!dlg.open)return;
   if(data.role!==r.id||data.counts?.length!==r.titles.length)throw Error('本题统计未就绪');
   const rows=rankChoices(r,data.counts);
-  heading.innerHTML='<strong>'+(submitted?'本题已保存 · ':'')+data.total+' 人参与</strong>　我的选择 '+votes[r.id].split('').join(' › ')+'<p>按点选顺序计 3、2、1 分，入选一次计一票。</p>';
+  heading.innerHTML='<strong>'+(submitted?'本题已保存 · ':'')+data.total+' 人参与</strong>　我的选择 '+selectionText(votes[r.id])+'<p>按点选顺序计 3、2、1 分，入选一次计一票。</p>';
   box.innerHTML=rows.map(v=>{
     const mine=votes[r.id].indexOf(v.a);
-    return '<div class="standing'+(mine>=0?' mine':'')+'" data-option="'+v.a+'"><b class="position">'+v.rank+'</b>'+art(r,v.a)+'<div><strong>'+v.a+' · '+enc(v.t)+'</strong><small>'+v.n+' 票'+(mine<0?'':' · 我的第 '+(mine+1)+' 名')+'</small></div><b>'+v.s+' 分</b></div>'
+    return '<div class="standing'+(mine>=0?' mine':'')+'" data-option="'+v.a+'"><b class="position">'+v.rank+'</b>'+art(r,v.a)+'<div><strong>'+numberOf(v.a)+' · '+enc(v.t)+'</strong><small>'+v.n+' 票'+(mine<0?'':' · 我的第 '+(mine+1)+' 名')+'</small></div><b>'+v.s+' 分</b></div>'
   }).join('')+'<p class="muted">同分时依次比较第一名、第二名票数，仍相同则并列。</p>';
  }catch(e){
   if(!heading.isConnected||!dlg.open)return;
@@ -199,11 +196,11 @@ async function results(key){
  let sel=0,data,lines;
  function draw(){
   const r=roles[sel],rows=data[sel];
-  main.innerHTML='<div class="heading"><div><h1>投票统计</h1><p class="sub">共 '+data.reduce((n,v)=>n+v.total,0)+' 张有效票 · '+lines.n+' 个投票浏览器</p></div><div class="actions"><button id="export">导出 CSV</button><button id="reload">刷新</button></div></div><div class="stats"><label>查看角色 <select id="role">'+roles.map((x,i)=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+pad(x.id)+' '+enc(x.name)+'（'+data[i].total+' 票）</option>').join('')+'</select></label><p>有效 '+rows.total+' 票 · 跳过 '+rows.skip+' 次</p><p class="muted">按 3 / 2 / 1 积分，平分时先比第一名票，再比第二名票。完全相同则并列。</p>'+rows.list.map((v,j)=>'<article class="stat"><b>'+(rows.total?v.rank:'—')+'</b>'+art(r,v.a)+'<div><strong>'+v.a+' · '+enc(v.t)+'</strong><p class="muted">第一 '+v.c[0]+'　第二 '+v.c[1]+'　第三 '+v.c[2]+'</p></div><b>'+v.s+' 分</b></article>').join('')+'</div>';
+  main.innerHTML='<div class="heading"><div><h1>投票统计</h1><p class="sub">共 '+data.reduce((n,v)=>n+v.total,0)+' 张有效票 · '+lines.n+' 个投票浏览器</p></div><div class="actions"><button id="export">导出 CSV</button><button id="reload">刷新</button></div></div><div class="stats"><label>查看角色 <select id="role">'+roles.map((x,i)=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+pad(x.id)+' '+enc(x.name)+'（'+data[i].total+' 票）</option>').join('')+'</select></label><p>有效 '+rows.total+' 票 · 跳过 '+rows.skip+' 次</p><p class="muted">按 3 / 2 / 1 积分，平分时先比第一名票，再比第二名票。完全相同则并列。</p>'+rows.list.map((v,j)=>'<article class="stat"><b>'+(rows.total?v.rank:'—')+'</b>'+art(r,v.a)+'<div><strong>'+numberOf(v.a)+' · '+enc(v.t)+'</strong><p class="muted">第一 '+v.c[0]+'　第二 '+v.c[1]+'　第三 '+v.c[2]+'</p></div><b>'+v.s+' 分</b></article>').join('')+'</div>';
   $('role').onchange=e=>{sel=+e.target.value;draw()};$('reload').onclick=()=>load().catch(()=>toast('读取失败，请重试'));
   $('export').onclick=()=>{
     const q=s=>'"'+String(s).replaceAll('"','""')+'"';
-    const csv=[['编号','角色','有效票','跳过','名次','款号','标题','第一名票','第二名票','第三名票','得分'],...roles.flatMap((r,i)=>data[i].list.map(v=>[pad(r.id),r.name,data[i].total,data[i].skip,data[i].total?v.rank:'',v.a,v.t,...v.c,v.s]))];
+    const csv=[['编号','角色','有效票','跳过','名次','款号','标题','第一名票','第二名票','第三名票','得分'],...roles.flatMap((r,i)=>data[i].list.map(v=>[pad(r.id),r.name,data[i].total,data[i].skip,data[i].total?v.rank:'',numberOf(v.a),v.t,...v.c,v.s]))];
     let url=URL.createObjectURL(new Blob(['\ufeff'+csv.map(row=>row.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
     a.href=url;a.download='奶娃票选统计.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
   }
