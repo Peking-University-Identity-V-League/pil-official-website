@@ -31,7 +31,7 @@ export async function versionAssets(output) {
   // Poll atlases have their own content revision in the URL. Ship the original
   // path once so both the preview and production bundles refer to the same file.
   const files = (await filesIn(output)).filter(name => staticTypes.has(extname(name))
-    && !/^naiwa(?:-hunters)?\/art\/\d{2}-1\.webp$/.test(name));
+    && !/^naiwa(?:-hunters)?\/(?:art\/\d{2}-1|detail\/\d{2})\.webp$/.test(name));
   const source = new Map(await Promise.all(files.map(async name => ['/' + name, await readFile(join(output, name))])));
   const assets = {};
   const resolving = new Set();
