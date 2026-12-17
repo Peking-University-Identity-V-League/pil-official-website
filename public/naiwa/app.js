@@ -18,9 +18,8 @@ function modal(title,content){
 }
 dlg.addEventListener('click',e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
 function art(r,a){
- let i=letters.indexOf(a),[x,y,w,h,sw,sh,board,cx,cy,s]=r.pos[i];
- let W=w/s*100,H=h/s*100;
- return '<span class="art"><span style="position:absolute;overflow:hidden;left:'+(50-100*(cx-x)/s)+'%;top:'+(50-100*(cy-y)/s)+'%;width:'+W+'%;height:'+H+'%"><img draggable="false" decoding="async" alt="'+enc(r.name+' '+a+' '+r.titles[i])+'" src="'+assets[pad(r.id)+'-'+board+'.webp']+'" style="width:'+sw/w*100+'%;height:'+sh/h*100+'%;left:'+(-x/w*100)+'%;top:'+(-y/h*100)+'%"></span></span>'
+ const i=letters.indexOf(a), src=assets[pad(r.id)+'-1.webp'];
+ return '<span class="art col'+i%6+' row'+Math.floor(i/6)+'"><img draggable="false" decoding="async" alt="'+enc(r.name+' '+a+' '+r.titles[i])+'" src="'+src+'"></span>'
 }
 function arrange(r){
  if(Array.isArray(order[r.id])&&[...order[r.id]].sort().join('')===letters)return order[r.id];

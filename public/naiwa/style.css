@@ -50,3 +50,8 @@ dialog{color:var(--ink);background:var(--card);max-width:94vw;width:590px;paddin
  .card{padding:3px}.name{min-height:25px;font-size:.79rem}
  .nav button{min-height:45px}#dock{padding:6px 0}
 }
+
+/* Each atlas is six columns by four rows. Use the external sheet under production CSP. */
+.art img{width:600%;height:400%;top:0;left:0}
+.art.col1 img{left:-100%}.art.col2 img{left:-200%}.art.col3 img{left:-300%}.art.col4 img{left:-400%}.art.col5 img{left:-500%}
+.art.row1 img{top:-100%}.art.row2 img{top:-200%}.art.row3 img{top:-300%}
