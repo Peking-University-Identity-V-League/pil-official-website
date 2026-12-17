@@ -6,6 +6,7 @@ const pad=i=>String(i).padStart(2,'0');
 let roles=[],idx=0,votes={},pick=[],token,working=false,timer,seen={},order={},previous;
 const api=async(path,body,key=token)=>{
  const res=await fetch('/lottery/live-api/naiwa/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,...body?{'Content-Type':'application/json'}:{}},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout?.(15000)});
+ if(res.status===429)throw Object.assign(Error('操作太快'),{retry:Number(res.headers.get('Retry-After'))||30});
  if(!res.ok)throw Error('请求未成功（'+res.status+'）');
  return res.json()
 };
@@ -39,10 +40,10 @@ function show(i){
  if(!roles[i])return finish();
  const r=roles[i],saved=votes[r.id];
  pick=[...(seen[r.id]??saved??'')];dock.hidden=false;
- main.innerHTML='<div class="heading"><div><div class="title"><span class="tag">'+pad(r.id)+' / '+roles.length+'</span><h1 tabindex="-1">'+enc(r.name)+'</h1></div><p class="sub">24 选 3 · 依次点选你的前三名，再点可取消。</p></div><div class="tools"><button id="edit">调名次</button></div></div><div class="cards">'+arrange(r).map(a=>{
+ main.innerHTML='<div class="heading"><div><div class="title"><span class="tag">'+pad(r.id)+' / '+roles.length+'</span><h1 tabindex="-1">'+enc(r.name)+'</h1></div><p class="sub">24 选 3 · 依次点选你的前三名，再点可取消。</p></div><div class="tools"><button id="ranking" hidden>看排名</button><button id="edit">调名次</button></div></div><div class="cards">'+arrange(r).map(a=>{
   const t=enc(r.titles[letters.indexOf(a)]);return '<article class="tile"><button class="card" data-code="'+a+'" aria-label="'+a+' '+t+'">'+art(r,a)+'<span class="name"><span class="letter">'+a+'</span>'+t+'</span><span class="mark" hidden></span></button><button class="zoom" data-big="'+a+'" aria-label="放大 '+a+' '+t+'">'+zoom+'</button></article>'
  }).join('')+'</div><div class="note"><span id="saveState"></span> · <button id="about">投票说明</button><br>第五人格 × 奶娃　非官方同人创作</div>';
- $('edit').onclick=edit;$('about').onclick=about;
+ $('ranking').onclick=()=>rankingDialog(r);$('edit').onclick=edit;$('about').onclick=about;
  main.querySelectorAll('.card').forEach(b=>b.onclick=()=>toggle(b.dataset.code));
  main.querySelectorAll('.zoom').forEach(b=>b.onclick=()=>enlarge(b.dataset.big));
  update();main.querySelector('h1').focus({preventScroll:true});
@@ -66,7 +67,8 @@ function update(){
  $('ranks').querySelectorAll('button').forEach(b=>b.onclick=edit);
  $('edit').disabled=working;$('prev').disabled=working||!idx;$('next').disabled=working||pick.length!==3;$('pass').disabled=working;$('list').disabled=working;
  const saved=votes[r.id],same=pick.join('')===saved;
- $('next').textContent=working?'保存中…':same&&saved?'下一题':saved?'更新并继续':pick.length===3?'投票并继续':'已选 '+pick.length+' / 3';
+ $('ranking').hidden=!saved;$('ranking').disabled=working;
+ $('next').textContent=working?'保存中…':same&&saved?'下一题':saved?'更新并看排名':pick.length===3?'投票看排名':'已选 '+pick.length+' / 3';
  $('pass').textContent=saved?'保留原票':'跳过';$('saveState').textContent=saved?'已投 '+saved.split('').join(' › ')+(same?'':' · 修改未提交'):saved===''?'已跳过，仍可投票':'本题未投票';
 }
 function toggle(a){
@@ -93,7 +95,7 @@ function enlarge(a){
  dlg.querySelector('.big').ontouchend=e=>{let dx=e.changedTouches[0].clientX-touch;if(Math.abs(dx)>65)$(dx>0?'left':'right').click()};
 }
 dlg.onkeydown=e=>{if($('left')&&['ArrowLeft','ArrowRight'].includes(e.key))$(e.key==='ArrowLeft'?'left':'right').click()};
-function about(){modal('投票说明','<div class="dialogtext"><p>每个角色有二十四款奶娃。展示顺序随机，字母编号固定。放大后可以左右切换。</p><p>选满三款后，点底部缩略图调整名次。点击「投票并继续」即保存本题，不用全部答完。跳过不计票，可随时从「选角色」返回。</p><p>同一浏览器再次投票会更新原票。无需登录，仅提交随机标识、题号、排序和时间。清除网站数据或更换浏览器会失去原进度。</p><p>第一、二、三名分别计 3、2、1 分。图片为 AI 辅助创作，参考游戏形象及奶娃表情包。</p></div>')}
+function about(){modal('投票说明','<div class="dialogtext"><p>每个角色有二十四款奶娃。展示顺序随机，字母编号固定。放大后可以左右切换。</p><p>选满三款后，点底部缩略图调整名次。点「投票看排名」保存本题并查看当前排名。已投的角色可随时点「看排名」回看。跳过不计票，可随时从「选角色」返回。</p><p>无需登录。同一浏览器改票会覆盖原票。浏览器使用本地存储和 Cookie 保留随机身份。服务器按匿名标识保存选择和时间，并临时限制同一网络的密集投票。清除全部网站数据或换浏览器可能丢失进度。</p><p>第一、二、三名分别计 3、2、1 分。图片为 AI 辅助创作，参考游戏形象及奶娃表情包。</p></div>')}
 function list(filter='all'){
  modal('选择求生者','<input autocomplete="off" type="search" id="search" class="search" aria-label="搜索角色" placeholder="输入角色名或编号"><div class="choices"></div><div class="actions"><button id="done">查看进度</button><button id="all">全部角色</button></div>');
  function draw(){
@@ -119,8 +121,9 @@ async function submit(skip){
  try{
   let result=await api('votes',{role:r.id,ranking});
   if(!result.ok||result.ranking!==ranking)throw Error('未确认保存');
-  votes[r.id]=ranking;delete seen[r.id];working=false;advance();toast(r.name+(skip?'已跳过':'已投票'))
- }catch(e){working=false;update();toast('未能保存，请检查网络并重试。选择已保留。')}
+  votes[r.id]=ranking;delete seen[r.id];working=false;remember();progress();update();
+  if(skip){advance();toast(r.name+'已跳过')}else rankingDialog(r,true)
+ }catch(e){working=false;update();toast(e.retry?'投票较频繁，请在 '+e.retry+' 秒后重试，选择已保留。':'未能保存，请检查网络并重试。选择已保留。')}
 }
 $('prev').onclick=()=>show(idx-1);$('pass').onclick=()=>submit(true);$('next').onclick=()=>submit(false);
 function finish(){
@@ -142,6 +145,42 @@ async function start(){
  votes=(await api('votes')).votes;show(Math.min(state.idx??0,roles.length));
  }catch(e){$('list').disabled=true;main.innerHTML='<div class="finish"><h2>暂时无法打开</h2><p>请确认网络正常、浏览器允许网站存储，并检查链接是否完整。</p><button id="reloadVote">重新加载</button></div>';$('reloadVote').onclick=()=>location.reload()}
 }
+function rankChoices(r,counts){
+ const rows=r.titles.map((t,i)=>{
+  const c=counts[i];
+  return {a:letters[i],t,c,s:3*c[0]+2*c[1]+c[2],n:c[0]+c[1]+c[2]}
+ });
+ const cmp=(a,b)=>b.s-a.s||b.c[0]-a.c[0]||b.c[1]-a.c[1];
+ rows.sort(cmp);
+ rows.forEach((v,j)=>v.rank=j&&cmp(v,rows[j-1])===0?rows[j-1].rank:j+1);
+ return rows
+}
+async function rankingDialog(r,submitted=false){
+ if(!votes[r.id]||roles[idx]!==r)return;
+ const nextLabel=roles.some(x=>votes[x.id]===undefined)?'下一题':'查看进度';
+ modal(r.name+' · 当前排名','<div class="summary" id="summary" role="status">正在读取票数…</div><div class="leaderboard" tabindex="0" role="region" aria-label="全部 24 款排名"></div><div class="actions"><button id="reviewVote">回看选图</button><button class="primary" id="continueVote">'+nextLabel+'</button></div>');
+ const heading=$('summary'),box=dlg.querySelector('.leaderboard');
+ $('reviewVote').onclick=()=>dlg.close();
+ $('continueVote').onclick=()=>{dlg.close();advance()};
+ $('continueVote').focus({preventScroll:true});
+ try{
+  const data=await api('standings?role='+r.id);
+  if(!heading.isConnected||!dlg.open)return;
+  if(data.role!==r.id||data.counts?.length!==24)throw Error('本题统计未就绪');
+  const rows=rankChoices(r,data.counts);
+  heading.innerHTML='<strong>'+(submitted?'已投票 · ':'')+data.total+' 人参与</strong>　我的前三名 '+votes[r.id].split('').join(' › ')+'<p>第 1、2、3 名分别计 3、2、1 分，入选一次计一票。</p>';
+  box.innerHTML=rows.map(v=>{
+    const mine=votes[r.id].indexOf(v.a);
+    return '<div class="standing'+(mine>=0?' mine':'')+'" data-option="'+v.a+'"><b class="position">'+v.rank+'</b>'+art(r,v.a)+'<div><strong>'+v.a+' · '+enc(v.t)+'</strong><small>'+v.n+' 票'+(mine<0?'':' · 我的第 '+(mine+1)+' 名')+'</small></div><b>'+v.s+' 分</b></div>'
+  }).join('')+'<p class="muted">同分时依次比较第一名、第二名票数，仍相同则并列。</p>';
+ }catch(e){
+  if(!heading.isConnected||!dlg.open)return;
+  heading.textContent='本题已保存，暂时无法读取排名。';
+  box.innerHTML='<button id="retryResults">重试</button>';
+  $('retryResults').onclick=()=>rankingDialog(r)
+ }
+}
+
 async function results(key){
  dock.hidden=true;$('list').hidden=true;
  $('count').textContent='投票统计';$('progress').hidden=true;
@@ -160,13 +199,12 @@ async function results(key){
  async function load(){
   lines=await api('results',null,key);
   data=roles.map(r=>{
-   let total=0,skip=0,list=r.titles.map((t,i)=>({a:letters[i],c:[0,0,0],s:0,t}));
+   let total=0,skip=0,counts=r.titles.map(()=>[0,0,0]);
    for(let v of lines.results.filter(v=>v.role===r.id)){
     if(!v.ranking){skip+=v.n;continue}total+=v.n;
-    [...v.ranking].forEach((a,j)=>{let x=list[letters.indexOf(a)];x.c[j]+=v.n;x.s+=(3-j)*v.n})
+    [...v.ranking].forEach((a,j)=>{counts[letters.indexOf(a)][j]+=v.n})
    }
-   const cmp=(a,b)=>b.s-a.s||b.c[0]-a.c[0]||b.c[1]-a.c[1];list.sort(cmp);
-   list.forEach((v,j)=>v.rank=j&&cmp(v,list[j-1])===0?list[j-1].rank:j+1);
+   const list=rankChoices(r,counts);
    return {list,total,skip}
   });draw()
  }

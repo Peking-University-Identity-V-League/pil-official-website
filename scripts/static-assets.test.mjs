@@ -88,3 +88,17 @@ test('missing assets and circular CSS imports fail the build before publication'
     await assert.rejects(build({ root, homepageCommit: 'a'.repeat(40) }), /Circular static asset/);
   });
 });
+
+test('poll sprite URLs resolve under strict CSS policy, with a single hashed copy in the release', async () => {
+  await fixture(async (root, source) => {
+    await mkdir(join(source, 'naiwa/art'), { recursive: true });
+    await writeFile(join(source, 'naiwa/art/01-1.webp'), 'atlas');
+    await writeFile(join(source, 'naiwa/app.js'), 'const image="/naiwa/art/01-1.webp"');
+    const { assets } = await build({ root, homepageCommit: 'd'.repeat(40) });
+    const atlas = assets['/naiwa/art/01-1.webp'];
+    const app = await readFile(join(root, 'dist', assets['/naiwa/app.js']), 'utf8');
+    assert.ok(app.includes(atlas));
+    assert.equal(await readFile(join(root, 'dist', atlas), 'utf8'), 'atlas');
+    await assert.rejects(readFile(join(root, 'dist/naiwa/art/01-1.webp')), { code: 'ENOENT' });
+  });
+});
