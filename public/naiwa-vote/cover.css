@@ -1,0 +1,31 @@
+:root{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#30261d;background:#fbf6eb;line-height:1.45}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}main{width:min(1080px,94%);margin:auto;padding-bottom:30px}
+header{display:flex;align-items:center;gap:8px;height:74px}header span{margin-left:auto;font-weight:600;color:#645947;font-size:15px}
+h1{font-size:25px;letter-spacing:-.03em}h2{font-size:clamp(22px,3vw,31px);line-height:1.3;letter-spacing:-.02em}
+.scene{border-radius:26px;overflow:hidden;box-shadow:0 5px 0 #47271713}.scene img{width:100%;display:block;object-fit:cover;height:clamp(200px,43vh,454px);object-position:50% 49%}
+section{text-align:center;padding:26px 0 18px}section p{font-size:15px;color:#6a5c4e;margin:7px auto 20px}
+.ballots{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+article{display:flex;align-items:center;border-radius:23px;border:1px solid #dfd3bf;background:white;padding:16px 23px;gap:16px;box-shadow:0 4px 0 #4727170b;text-align:left}
+h3{font-size:1.45rem;display:flex;align-items:center;gap:10px}
+small{font-size:13px;color:#6b5d4b;font-weight:500}
+a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid #1360cb;outline-offset:4px}
+.entry{flex:1}.go{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px;padding:10px 16px;min-height:50px;max-width:245px;background:#ffcd54;font-weight:780;font-size:16px;border:1px solid #4a3217;box-shadow:0 2px 0 #4a3217}
+.go span{font-size:22px;line-height:1}#naiwa-hunters .go{background:#1b604f;color:white;border-color:#113d32;box-shadow:0 2px 0 #113d32}
+.go:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.feature:empty{display:none}.feature{width:41%;text-align:center}.feature>a{display:grid;justify-items:center}.feature small{font-size:12px;color:#645536;font-weight:650}.feature b{font-size:13px;line-height:1.25}
+.portrait{width:110px;aspect-ratio:1;display:block;position:relative;overflow:hidden}.portrait img{display:block;position:absolute;width:600%;max-width:none}
+footer{text-align:center;font-size:12px;color:#756657;line-height:1.8}
+@media(max-width:840px){.ballots{gap:12px}article{padding:14px;gap:10px}.go{font-size:14px;padding:9px 12px}.feature{width:38%}.scene img{height:auto}}
+@media(max-width:690px){main{width:min(94%,500px)}header{height:56px}header img{width:32px;height:32px}header span{font-size:12px}h1{font-size:20px}.scene{border-radius:18px}section{padding:19px 0 14px}section p{font-size:14px;max-width:21em;margin:7px auto 15px}.ballots{grid-template-columns:1fr}article{border-radius:18px;padding:11px 18px}.portrait{width:86px}.feature{width:41%}.go{max-width:210px;font-size:14px;min-height:46px;gap:4px;padding:8px 10px;margin-top:9px}h3{font-size:20px}.feature b{font-size:12px}footer{font-size:12px}}
+@media(max-width:355px){article{padding:10px}.feature{width:39%}.go{font-size:13px}h3{font-size:18px}}
+.portrait img{top:0;left:0}.portrait.rows5 img{height:500%}.portrait.rows6 img{height:600%}.portrait.rows7 img{height:700%}.portrait.rows8 img{height:800%}
+.portrait.col1 img{left:-100%}.portrait.col2 img{left:-200%}.portrait.col3 img{left:-300%}.portrait.col4 img{left:-400%}.portrait.col5 img{left:-500%}
+.portrait.row1 img{top:-100%}.portrait.row2 img{top:-200%}.portrait.row3 img{top:-300%}.portrait.row4 img{top:-400%}.portrait.row5 img{top:-500%}.portrait.row6 img{top:-600%}.portrait.row7 img{top:-700%}
+header b{font-size:clamp(19px,3.4vw,24px);letter-spacing:-.03em}
+.scene{position:relative;isolation:isolate;container-type:inline-size}
+.scene img{height:auto}
+.scene:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 57% 40% at 10% 0%,#1a170edb,transparent)}
+.scene h1{position:absolute;z-index:1;top:8%;left:4%;font-size:5.25cqw;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.1;letter-spacing:.015em;color:#fff5d5;font-weight:1000;text-shadow:0 .22cqw .08cqw #553412,0 .45cqw .65cqw #36170096;transform:rotate(-3deg);transform-origin:center;white-space:nowrap}
+.scene h1 span{display:inline-block;color:#322211;background:#ffcf55;font-size:.57em;padding:.21em .35em .22em;letter-spacing:.03em;vertical-align:.13em;border-radius:.32em;box-shadow:0 .1em 0 #49290e;text-shadow:none;transform:rotate(2deg)}
+section p{text-wrap:balance}
+@media(max-width:690px){.scene h1{font-size:5.6cqw;left:3.5%}.scene h1 span{font-size:.6em}}
