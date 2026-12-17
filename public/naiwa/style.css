@@ -86,3 +86,5 @@ dialog{color:var(--ink);background:var(--card);max-width:94vw;width:590px;paddin
 .art.row4 img{top:-400%}.art.row5 img{top:-500%}.art.row6 img{top:-600%}
 @media(min-width:811px){.cards{padding-bottom:4px}.name{line-height:1.18}.note{margin-top:8px}}
 .big .original{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:14px;background:white}
+
+@media(max-width:460px){dialog:has(#finishNow) .actions{gap:6px}dialog:has(#finishNow) .actions button{padding:5px 8px;font-size:.84rem}}
