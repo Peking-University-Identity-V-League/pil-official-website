@@ -39,13 +39,6 @@ export async function build({ root = projectRoot, homepageCommit } = {}) {
     homepage_commit: homepageCommit,
     assets,
   }, null, 2) + '\n');
-  // Poll artwork is addressed exclusively by its content hash in the deployed app.
-  // Keep the local originals for preview but ship each large atlas only once.
-  for (const url of Object.keys(assets)) {
-    if (/^\/naiwa(?:-hunters)?\/art\/\d{2}-1\.webp$/.test(url)) {
-      await rm(join(output, url.slice(1)));
-    }
-  }
   await precompress(output);
   return { homepage_commit: homepageCommit, assets };
 }
