@@ -73,3 +73,4 @@ footer{font-size:13px;text-align:center;line-height:1.7}
 @media(min-width:800px) and (max-height:850px){
  main{width:min(840px,94%)}header{height:54px}section{padding-top:16px}section p{margin:4px auto 12px}
 }
+.portrait.single img{width:100%;height:100%;object-fit:contain}

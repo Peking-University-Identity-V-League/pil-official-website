@@ -128,3 +128,4 @@ dialog:has(#saveOne) .actions{margin:4px 0 0;flex-wrap:nowrap}
  .slot,.chosen .slot,.nav button{min-height:44px;white-space:nowrap}
  :root{--rail:125px}
 }
+.art.single img{width:100%;height:100%;object-fit:contain}
